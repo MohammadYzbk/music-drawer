@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { safeHttpUrl } from '$lib';
+	import { isDesktopPointer, openInSpotify, spotifyAppUri } from '$lib/spotify';
 
 	let {
 		title = 'Untitled',
@@ -18,6 +19,17 @@
 	} = $props();
 
 	const href = $derived(safeHttpUrl(url));
+	const appUri = $derived(spotifyAppUri(href));
+
+	function open(event: MouseEvent) {
+		if (!appUri || !isDesktopPointer()) return;
+		// Modified and middle clicks keep their usual new-tab/window meaning.
+		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			return;
+		}
+		event.preventDefault();
+		openInSpotify(appUri, href);
+	}
 </script>
 
 <!-- Cover and text are the link, while the remove button stays a sibling of
@@ -36,7 +48,14 @@
 
 <div class="song-row">
 	{#if href}
-		<a class="details" {href} target="_blank" rel="noopener noreferrer" title={`Open ${title}`}>
+		<a
+			class="details"
+			{href}
+			target="_blank"
+			rel="noopener noreferrer"
+			title={appUri ? `Open ${title} in Spotify` : `Open ${title}`}
+			onclick={open}
+		>
 			{@render details()}
 			<span class="open" aria-hidden="true">↗</span>
 		</a>
